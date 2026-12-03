@@ -2,8 +2,8 @@ import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 function Register({
-  onRegisterSuccess = () => {},
-  onSwitchToLogin = () => {},
+  onRegisterSuccess = () => { },
+  onSwitchToLogin = () => { },
 }) {
   const navigate = useNavigate();
 
@@ -29,7 +29,7 @@ function Register({
     setSuccess("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const {
@@ -40,6 +40,8 @@ function Register({
       password,
       confirmPassword,
     } = formData;
+
+    // ---------------- VALIDATION ----------------
 
     if (
       !fullName ||
@@ -78,43 +80,72 @@ function Register({
       return;
     }
 
-    const existingUser = JSON.parse(
-      localStorage.getItem("zaikaUser") || "null"
-    );
+    // ---------------- BACKEND REGISTRATION ----------------
 
-    if (
-      existingUser &&
-      existingUser.username.toLowerCase() === username.toLowerCase()
-    ) {
-      setError("Username already exists. Please choose another username.");
-      return;
+    try {
+      const response = await fetch(
+        "http://localhost:8080/restaurant-backend/api/detail",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            name: fullName,
+            username: username,
+            email: email,
+            password: password,
+            phone: Number(mobile),
+            address: "",
+            role: "CUSTOMER",
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Registration failed");
+      }
+
+      // Backend returns newly created customer ID
+      const customerId = await response.json();
+
+      // ---------------- USER DATA ----------------
+
+      const newUser = {
+        fullName,
+        username,
+        email,
+        mobile,
+        password,
+        id: customerId,
+      };
+
+      // Save user locally
+      localStorage.setItem(
+        "zaikaUser",
+        JSON.stringify(newUser)
+      );
+
+      localStorage.setItem(
+        "zaikaLoggedInUser",
+        JSON.stringify(newUser)
+      );
+
+      setSuccess("Registration successful!");
+
+      onRegisterSuccess(newUser);
+
+      // Go to home page
+      setTimeout(() => {
+        navigate("/");
+      }, 500);
+
+    } catch (error) {
+      console.error("Registration API Error:", error);
+      setError("Registration failed. Please try again.");
     }
-
-    const newUser = {
-      fullName,
-      username,
-      email,
-      mobile,
-      password,
-    };
-
-    localStorage.setItem(
-      "zaikaUser",
-      JSON.stringify(newUser)
-    );
-
-    localStorage.setItem(
-      "zaikaLoggedInUser",
-      JSON.stringify(newUser)
-    );
-
-    setSuccess("Registration successful!");
-
-    onRegisterSuccess(newUser);
-
-    setTimeout(() => {
-      navigate("/");
-    }, 500);
   };
 
   return (
@@ -139,7 +170,9 @@ function Register({
           border: "1px solid #c6a15b",
         }}
       >
+
         {/* LEFT SIDE */}
+
         <div
           style={{
             background:
@@ -206,6 +239,7 @@ function Register({
         </div>
 
         {/* RIGHT SIDE */}
+
         <div style={{ padding: "45px 40px" }}>
           <h2
             style={{
@@ -258,7 +292,9 @@ function Register({
           )}
 
           <form onSubmit={handleSubmit}>
+
             {/* FULL NAME */}
+
             <input
               type="text"
               name="fullName"
@@ -269,6 +305,7 @@ function Register({
             />
 
             {/* USERNAME */}
+
             <input
               type="text"
               name="username"
@@ -279,6 +316,7 @@ function Register({
             />
 
             {/* EMAIL */}
+
             <input
               type="email"
               name="email"
@@ -289,6 +327,7 @@ function Register({
             />
 
             {/* MOBILE */}
+
             <input
               type="tel"
               name="mobile"
@@ -300,6 +339,7 @@ function Register({
             />
 
             {/* PASSWORD */}
+
             <input
               type="password"
               name="password"
@@ -310,6 +350,7 @@ function Register({
             />
 
             {/* CONFIRM PASSWORD */}
+
             <input
               type="password"
               name="confirmPassword"
@@ -335,6 +376,7 @@ function Register({
             >
               Create Account
             </button>
+
           </form>
 
           <p
@@ -345,6 +387,7 @@ function Register({
             }}
           >
             Already have an account?{" "}
+
             <button
               onClick={onSwitchToLogin}
               style={{
@@ -376,6 +419,7 @@ function Register({
               ← Back to Home
             </Link>
           </div>
+
         </div>
       </div>
     </div>

@@ -166,7 +166,7 @@ function Home() {
           />
 
           <DishCard
-            image="/Chickentikka.jpeg"
+            image="/chicken tikka.webp"
             title="Chicken Tikka"
             description="Tender chicken marinated with aromatic Indian spices."
             price="₹280"
@@ -298,12 +298,12 @@ function Home() {
           />
 
           <GalleryCard
-            image="/dosa.jpeg"
+            image="https://images.pexels.com/photos/20422132/pexels-photo-20422132.jpeg"
             title="South Indian Special"
           />
 
           <GalleryCard
-            image="/Chickentikka.jpeg"
+            image="/tandoori section.jpg"
             title="Tandoori Selection"
           />
 

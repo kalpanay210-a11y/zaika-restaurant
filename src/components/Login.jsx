@@ -46,60 +46,86 @@ function Login({
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     if (!validate()) {
       return;
     }
 
-    // Temporary frontend login.
-    // Real authentication will be connected with Spring Boot + MySQL later.
-    const savedUser = JSON.parse(
-      localStorage.getItem("zaikaUser") || "null"
-    );
+    try {
 
-    if (
-      savedUser &&
-      savedUser.username === formData.username &&
-      savedUser.password === formData.password
-    ) {
-      localStorage.setItem(
-        "zaikaLoggedInUser",
-        JSON.stringify(savedUser)
+      // ---------------- BACKEND LOGIN ----------------
+
+      const response = await fetch(
+        "http://localhost:8080/restaurant-backend/api/detail/login",
+        {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+          },
+
+          body: JSON.stringify({
+            username: formData.username,
+            password: formData.password,
+          }),
+        }
       );
 
-      onLoginSuccess(savedUser);
-      navigate("/");
-      return;
-    }
+      if (!response.ok) {
+        throw new Error("Login request failed");
+      }
 
-    // Demo login for testing the UI before backend integration.
-    if (
-      formData.username === "demo" &&
-      formData.password === "demo123"
-    ) {
-      const demoUser = {
-        fullName: "Zaika Guest",
-        username: "demo",
-        email: "demo@zaika.com",
-        mobile: "9999999999",
+      const customer = await response.json();
+
+      // ---------------- LOGIN FAILED ----------------
+
+      if (!customer) {
+        setErrors({
+          general:
+            "Invalid username or password. Please check your details.",
+        });
+
+        return;
+      }
+
+      // ---------------- LOGIN SUCCESS ----------------
+
+      const loggedInUser = {
+        id: customer.id,
+        fullName: customer.name,
+        username: customer.username,
+        email: customer.email,
+        mobile: String(customer.phone),
+        password: customer.password,
+        address: customer.address,
+        role: customer.role,
       };
 
       localStorage.setItem(
         "zaikaLoggedInUser",
-        JSON.stringify(demoUser)
+        JSON.stringify(loggedInUser)
       );
 
-      onLoginSuccess(demoUser);
-      navigate("/");
-      return;
-    }
+      localStorage.setItem(
+        "zaikaUser",
+        JSON.stringify(loggedInUser)
+      );
 
-    setErrors({
-      general:
-        "Invalid username or password. Please register first or check your details.",
-    });
+      onLoginSuccess(loggedInUser);
+
+      navigate("/");
+
+    } catch (error) {
+
+      console.error("Login API Error:", error);
+
+      setErrors({
+        general:
+          "Unable to connect to the server. Please make sure the backend is running.",
+      });
+    }
   };
 
   const inputStyle = {
@@ -123,6 +149,7 @@ function Login({
         padding: "45px 20px",
       }}
     >
+
       <div
         style={{
           width: "100%",
@@ -131,10 +158,13 @@ function Login({
           gridTemplateColumns: "1fr 1fr",
           background: "#fffdf8",
           border: "1px solid #d9c59a",
-          boxShadow: "0 12px 35px rgba(70, 45, 20, 0.12)",
+          boxShadow:
+            "0 12px 35px rgba(70, 45, 20, 0.12)",
         }}
       >
+
         {/* LEFT */}
+
         <div
           style={{
             background:
@@ -146,6 +176,7 @@ function Login({
             justifyContent: "center",
           }}
         >
+
           <p
             style={{
               color: "#d8bd78",
@@ -184,9 +215,9 @@ function Login({
               maxWidth: "350px",
             }}
           >
-            Sign in to continue your culinary journey with Zaika.
-            Manage your orders, bookings and favourite experiences
-            from one place.
+            Sign in to continue your culinary journey
+            with Zaika. Manage your orders, bookings
+            and favourite experiences from one place.
           </p>
 
           <p
@@ -199,14 +230,17 @@ function Login({
           >
             “Good food brings people together.”
           </p>
+
         </div>
 
         {/* RIGHT */}
+
         <div
           style={{
             padding: "45px 35px",
           }}
         >
+
           <p
             style={{
               color: "#a08040",
@@ -258,8 +292,11 @@ function Login({
           )}
 
           <form onSubmit={handleSubmit}>
+
             {/* USERNAME */}
+
             <div style={{ marginBottom: "17px" }}>
+
               <label
                 style={{
                   display: "block",
@@ -292,10 +329,13 @@ function Login({
                   {errors.username}
                 </p>
               )}
+
             </div>
 
             {/* PASSWORD */}
+
             <div style={{ marginBottom: "22px" }}>
+
               <label
                 style={{
                   display: "block",
@@ -313,6 +353,7 @@ function Login({
                   position: "relative",
                 }}
               >
+
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
@@ -345,6 +386,7 @@ function Login({
                 >
                   {showPassword ? "HIDE" : "SHOW"}
                 </button>
+
               </div>
 
               {errors.password && (
@@ -358,6 +400,7 @@ function Login({
                   {errors.password}
                 </p>
               )}
+
             </div>
 
             <button
@@ -375,6 +418,7 @@ function Login({
             >
               Login →
             </button>
+
           </form>
 
           <div
@@ -387,6 +431,7 @@ function Login({
               fontSize: "11px",
             }}
           >
+
             <span
               style={{
                 flex: 1,
@@ -402,6 +447,7 @@ function Login({
                 borderTop: "1px solid #dfcda4",
               }}
             />
+
           </div>
 
           <p
@@ -412,6 +458,7 @@ function Login({
             }}
           >
             Don't have an account?{" "}
+
             <button
               type="button"
               onClick={onSwitchToRegister}
@@ -446,26 +493,6 @@ function Login({
             </Link>
           </div>
 
-          {/* TEMPORARY TEST ACCOUNT */}
-          <div
-            style={{
-              marginTop: "25px",
-              padding: "12px",
-              background: "#f7efdf",
-              border: "1px solid #dfcda4",
-              fontSize: "11px",
-              color: "#806d5b",
-              lineHeight: "1.6",
-            }}
-          >
-            <strong style={{ color: "#54202b" }}>
-              Testing account
-            </strong>
-            <br />
-            Username: demo
-            <br />
-            Password: demo123
-          </div>
         </div>
       </div>
     </div>

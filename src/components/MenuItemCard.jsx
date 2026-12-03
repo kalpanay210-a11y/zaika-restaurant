@@ -1,31 +1,67 @@
 import React from "react";
 
 function MenuItemCard({ item, onAddToCart }) {
+  const getImagePath = () => {
+    if (!item || !item.image) {
+      return "/images/no-food-image.jpg";
+    }
+
+    const image = String(item.image).trim();
+
+    // Agar already full URL hai
+    if (
+      image.startsWith("http://") ||
+      image.startsWith("https://") ||
+      image.startsWith("data:")
+    ) {
+      return image;
+    }
+
+    // Important:
+    // MySQL se sirf filename aa raha hai
+    // Example: Paneer_Pizza.jpg
+    return image.startsWith("/") ? image : `/${image}`;
+  };
+
+  const imagePath = getImagePath();
+
   return (
     <div style={styles.card} className="zaika-menu-card">
 
-      {/* FOOD IMAGE */}
+      {/* ================= FOOD IMAGE ================= */}
       <div style={styles.imgContainer}>
+
         <img
-          src={item.image}
-          alt={item.name}
+          src={imagePath}
+          alt={item?.name || "Food"}
           style={styles.image}
+          onError={(e) => {
+            console.error(
+              "IMAGE NOT FOUND:",
+              item?.name,
+              "=>",
+              imagePath
+            );
+
+            // Broken image icon baar-baar nahi aayega
+            e.currentTarget.onerror = null;
+            e.currentTarget.src = "/images/no-food-image.jpg";
+          }}
         />
 
-        {/* Soft image overlay */}
         <div style={styles.imageOverlay}></div>
 
-        {/* Category / Veg Indicator */}
         <span style={styles.badge}>
           ✦ Chef's Selection
         </span>
+
       </div>
 
-      {/* DETAILS */}
+      {/* ================= DETAILS ================= */}
       <div style={styles.details}>
 
         <h3 style={styles.title}>
-          {item.name}
+          {item?.name}
         </h3>
 
         <div style={styles.goldLine}>
@@ -33,11 +69,11 @@ function MenuItemCard({ item, onAddToCart }) {
         </div>
 
         <p style={styles.description}>
-          Freshly prepared with carefully selected ingredients
-          and the signature taste of Zaika.
+          {item?.description ||
+            "Freshly prepared with carefully selected ingredients and the signature taste of Zaika."}
         </p>
 
-        {/* BOTTOM */}
+        {/* ================= FOOTER ================= */}
         <div style={styles.footer}>
 
           <div>
@@ -46,7 +82,7 @@ function MenuItemCard({ item, onAddToCart }) {
             </span>
 
             <div style={styles.price}>
-              ₹{item.price}
+              ₹{Number(item?.price || 0)}
             </div>
           </div>
 
@@ -56,39 +92,36 @@ function MenuItemCard({ item, onAddToCart }) {
             style={styles.addBtn}
             className="zaika-add-btn"
           >
-            <span style={styles.plus}>+</span>
+            <span style={styles.plus}>
+              +
+            </span>
+
             Add to Order
           </button>
 
         </div>
+
       </div>
 
-      {/* CARD STYLES */}
       <style>
         {`
           .zaika-menu-card {
-            transition: transform 0.3s ease,
-                        box-shadow 0.3s ease,
-                        border-color 0.3s ease;
+            transition: transform 0.25s ease,
+                        box-shadow 0.25s ease;
           }
 
           .zaika-menu-card:hover {
-            transform: translateY(-7px);
-            box-shadow: 0 18px 38px rgba(59, 23, 28, 0.16) !important;
-            border-color: rgba(201, 168, 93, 0.55) !important;
-          }
-
-          .zaika-menu-card:hover img {
-            transform: scale(1.045);
-          }
-
-          .zaika-menu-card:hover .zaika-add-btn {
-            background: #C9A85D !important;
-            color: #3B171C !important;
+            transform: translateY(-5px);
+            box-shadow: 0 12px 30px rgba(59, 23, 28, 0.18);
           }
 
           .zaika-add-btn {
-            transition: all 0.25s ease;
+            transition: all 0.2s ease;
+          }
+
+          .zaika-add-btn:hover {
+            transform: translateY(-2px);
+            opacity: 0.92;
           }
         `}
       </style>
@@ -98,26 +131,22 @@ function MenuItemCard({ item, onAddToCart }) {
 }
 
 const styles = {
+
   card: {
-    backgroundColor: "#FFFDF8",
-    borderRadius: "5px",
-    width: "100%",
-    maxWidth: "330px",
+    background: "#fffdf8",
+    borderRadius: "18px",
     overflow: "hidden",
-    border: "1px solid rgba(201, 168, 93, 0.25)",
-    boxShadow: "0 8px 25px rgba(59, 23, 28, 0.08)",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "space-between",
-    position: "relative",
+    border: "1px solid #eadfc8",
+    boxShadow: "0 6px 18px rgba(59, 23, 28, 0.10)",
+    height: "100%",
   },
 
-  /* IMAGE */
   imgContainer: {
     position: "relative",
-    height: "205px",
+    width: "100%",
+    height: "245px",
     overflow: "hidden",
-    backgroundColor: "#EEE6D8",
+    background: "#eee5d5",
   },
 
   image: {
@@ -125,110 +154,94 @@ const styles = {
     height: "100%",
     objectFit: "cover",
     display: "block",
-    transition: "transform 0.5s ease",
   },
 
   imageOverlay: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: "45%",
+    inset: 0,
     background:
-      "linear-gradient(to top, rgba(30,12,15,0.35), transparent)",
+      "linear-gradient(to top, rgba(0,0,0,0.35), transparent 45%)",
     pointerEvents: "none",
   },
 
-  /* BADGE */
   badge: {
     position: "absolute",
-    top: "12px",
-    left: "12px",
-    backgroundColor: "rgba(59, 23, 28, 0.92)",
+    top: "14px",
+    right: "14px",
+    background: "#3B171C",
     color: "#C9A85D",
-    border: "1px solid rgba(201, 168, 93, 0.7)",
-    fontSize: "10px",
+    padding: "7px 12px",
+    borderRadius: "20px",
+    fontSize: "11px",
     fontWeight: "700",
     letterSpacing: "0.5px",
-    padding: "6px 10px",
-    borderRadius: "2px",
   },
 
-  /* DETAILS */
   details: {
-    padding: "18px 18px 17px",
-    textAlign: "left",
+    padding: "20px",
   },
 
   title: {
     margin: "0",
-    fontFamily: "Georgia, 'Times New Roman', serif",
-    fontSize: "20px",
-    lineHeight: "1.25",
     color: "#3B171C",
+    fontSize: "21px",
     fontWeight: "700",
+    lineHeight: "1.3",
   },
 
   goldLine: {
-    marginTop: "8px",
-    marginBottom: "8px",
     color: "#C9A85D",
-    fontSize: "10px",
-    letterSpacing: "4px",
+    margin: "8px 0",
+    fontSize: "14px",
   },
 
   description: {
-    margin: "0 0 17px",
-    fontSize: "12px",
-    color: "#6C5A58",
+    color: "#6f6257",
+    fontSize: "14px",
     lineHeight: "1.6",
-    minHeight: "39px",
+    margin: "8px 0 18px",
   },
 
-  /* FOOTER */
   footer: {
     display: "flex",
+    alignItems: "center",
     justifyContent: "space-between",
-    alignItems: "flex-end",
-    gap: "10px",
-    paddingTop: "13px",
-    borderTop: "1px solid rgba(201, 168, 93, 0.22)",
+    gap: "12px",
   },
 
   priceLabel: {
     display: "block",
-    color: "#8B817C",
-    fontSize: "9px",
+    color: "#8b7b6b",
+    fontSize: "10px",
     fontWeight: "700",
-    letterSpacing: "1.2px",
-    marginBottom: "2px",
+    letterSpacing: "1px",
   },
 
   price: {
-    fontFamily: "Georgia, 'Times New Roman', serif",
-    fontSize: "21px",
-    fontWeight: "700",
-    color: "#8F2738",
+    color: "#3B171C",
+    fontSize: "22px",
+    fontWeight: "800",
+    marginTop: "2px",
   },
 
   addBtn: {
-    backgroundColor: "#8F2738",
-    color: "#FFF9F0",
-    border: "1px solid #8F2738",
-    padding: "9px 13px",
-    borderRadius: "3px",
-    fontWeight: "700",
-    fontSize: "11px",
-    letterSpacing: "0.2px",
+    border: "none",
+    background: "#3B171C",
+    color: "#fff9f0",
+    padding: "11px 15px",
+    borderRadius: "10px",
     cursor: "pointer",
-    boxShadow: "0 4px 12px rgba(143, 39, 56, 0.18)",
+    fontSize: "13px",
+    fontWeight: "700",
+    display: "flex",
+    alignItems: "center",
+    gap: "7px",
     whiteSpace: "nowrap",
   },
 
   plus: {
-    fontSize: "15px",
-    marginRight: "4px",
-    verticalAlign: "-1px",
+    fontSize: "19px",
+    lineHeight: "1",
     color: "#C9A85D",
   },
 };

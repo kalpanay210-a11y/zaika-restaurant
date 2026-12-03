@@ -19,7 +19,8 @@ function CheckoutModal({
   const [errors, setErrors] = useState({});
 
   const subtotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) =>
+      total + Number(item.price) * Number(item.quantity),
     0
   );
 
@@ -27,19 +28,27 @@ function CheckoutModal({
   const tax = Math.round(subtotal * 0.05);
   const grandTotal = subtotal + deliveryCharge + tax;
 
+  /* =========================
+     INPUT CHANGE
+  ========================= */
+
   const handleChange = (e) => {
     const { name, value } = e.target;
 
-    setFormData({
-      ...formData,
+    setFormData((previousData) => ({
+      ...previousData,
       [name]: value,
-    });
+    }));
 
-    setErrors({
-      ...errors,
+    setErrors((previousErrors) => ({
+      ...previousErrors,
       [name]: "",
-    });
+    }));
   };
+
+  /* =========================
+     VALIDATION
+  ========================= */
 
   const validateForm = () => {
     const newErrors = {};
@@ -51,11 +60,13 @@ function CheckoutModal({
     if (!formData.mobile.trim()) {
       newErrors.mobile = "Please enter your mobile number.";
     } else if (!/^[6-9]\d{9}$/.test(formData.mobile)) {
-      newErrors.mobile = "Enter a valid 10-digit mobile number.";
+      newErrors.mobile =
+        "Enter a valid 10-digit mobile number.";
     }
 
     if (!formData.address.trim()) {
-      newErrors.address = "Please enter your delivery address.";
+      newErrors.address =
+        "Please enter your delivery address.";
     }
 
     if (!formData.city.trim()) {
@@ -63,9 +74,11 @@ function CheckoutModal({
     }
 
     if (!formData.pincode.trim()) {
-      newErrors.pincode = "Please enter your pincode.";
+      newErrors.pincode =
+        "Please enter your pincode.";
     } else if (!/^\d{6}$/.test(formData.pincode)) {
-      newErrors.pincode = "Enter a valid 6-digit pincode.";
+      newErrors.pincode =
+        "Enter a valid 6-digit pincode.";
     }
 
     setErrors(newErrors);
@@ -73,28 +86,71 @@ function CheckoutModal({
     return Object.keys(newErrors).length === 0;
   };
 
+  /* =========================
+     PLACE ORDER / SUBMIT
+  ========================= */
+
   const handleSubmit = (e) => {
-    e.preventDefault();
+    if (e) {
+      e.preventDefault();
+    }
+
+    console.log("PLACE ORDER BUTTON CLICKED");
+
+    /* LOGIN CHECK */
 
     if (!isLoggedIn) {
+      console.log("User is not logged in.");
+
       onLogin();
       return;
     }
 
-    if (!validateForm()) {
+    /* FORM VALIDATION */
+
+    const isValid = validateForm();
+
+    console.log("Checkout form valid:", isValid);
+
+    if (!isValid) {
+      console.log(
+        "Please fix the checkout form errors."
+      );
       return;
     }
 
-    onPlaceOrder({
+    /* EMPTY CART CHECK */
+
+    if (!cartItems || cartItems.length === 0) {
+      alert("Your cart is empty.");
+      return;
+    }
+
+    /* ORDER DATA */
+
+    const orderData = {
       customer: formData,
-      paymentMethod,
-      subtotal,
-      deliveryCharge,
-      tax,
-      grandTotal,
+      paymentMethod: paymentMethod,
+      subtotal: subtotal,
+      deliveryCharge: deliveryCharge,
+      tax: tax,
+      grandTotal: grandTotal,
       items: cartItems,
-    });
+    };
+
+    console.log(
+      "SENDING ORDER DATA TO APP:",
+      orderData
+    );
+
+    /* SEND TO APP.JS */
+
+    onPlaceOrder(orderData);
   };
+
+  /* =========================
+     STYLES
+  ========================= */
 
   const inputStyle = {
     width: "100%",
@@ -104,6 +160,7 @@ function CheckoutModal({
     color: "#40332a",
     fontSize: "14px",
     outline: "none",
+    boxSizing: "border-box",
   };
 
   const labelStyle = {
@@ -146,6 +203,7 @@ function CheckoutModal({
         }}
       >
         {/* HEADER */}
+
         <div
           style={{
             background: "#691b2b",
@@ -174,6 +232,7 @@ function CheckoutModal({
                 fontFamily: "Georgia, serif",
                 fontSize: "28px",
                 fontWeight: "500",
+                margin: 0,
               }}
             >
               Checkout
@@ -181,6 +240,7 @@ function CheckoutModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             style={{
               width: "36px",
@@ -198,6 +258,7 @@ function CheckoutModal({
         </div>
 
         {/* LOGIN MESSAGE */}
+
         {!isLoggedIn && (
           <div
             style={{
@@ -212,20 +273,28 @@ function CheckoutModal({
           >
             <strong>Login required</strong>
             <br />
-            Please login or create an account before placing your order.
+            Please login or create an account before placing
+            your order.
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
+        {/* FORM */}
+
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+        >
           <div
             style={{
               display: "grid",
-              gridTemplateColumns: "minmax(0, 1.5fr) minmax(280px, 0.8fr)",
+              gridTemplateColumns:
+                "minmax(0, 1.5fr) minmax(280px, 0.8fr)",
               gap: "25px",
               padding: "25px",
             }}
           >
             {/* LEFT SIDE */}
+
             <div>
               <p
                 style={{
@@ -252,8 +321,11 @@ function CheckoutModal({
               </h3>
 
               {/* NAME */}
+
               <div style={{ marginBottom: "15px" }}>
-                <label style={labelStyle}>Full Name</label>
+                <label style={labelStyle}>
+                  Full Name
+                </label>
 
                 <input
                   type="text"
@@ -265,13 +337,18 @@ function CheckoutModal({
                 />
 
                 {errors.name && (
-                  <p style={errorStyle}>{errors.name}</p>
+                  <p style={errorStyle}>
+                    {errors.name}
+                  </p>
                 )}
               </div>
 
               {/* MOBILE */}
+
               <div style={{ marginBottom: "15px" }}>
-                <label style={labelStyle}>Mobile Number</label>
+                <label style={labelStyle}>
+                  Mobile Number
+                </label>
 
                 <input
                   type="tel"
@@ -284,13 +361,18 @@ function CheckoutModal({
                 />
 
                 {errors.mobile && (
-                  <p style={errorStyle}>{errors.mobile}</p>
+                  <p style={errorStyle}>
+                    {errors.mobile}
+                  </p>
                 )}
               </div>
 
               {/* ADDRESS */}
+
               <div style={{ marginBottom: "15px" }}>
-                <label style={labelStyle}>Delivery Address</label>
+                <label style={labelStyle}>
+                  Delivery Address
+                </label>
 
                 <textarea
                   name="address"
@@ -305,11 +387,14 @@ function CheckoutModal({
                 />
 
                 {errors.address && (
-                  <p style={errorStyle}>{errors.address}</p>
+                  <p style={errorStyle}>
+                    {errors.address}
+                  </p>
                 )}
               </div>
 
               {/* CITY + PINCODE */}
+
               <div
                 style={{
                   display: "grid",
@@ -318,7 +403,9 @@ function CheckoutModal({
                 }}
               >
                 <div>
-                  <label style={labelStyle}>City</label>
+                  <label style={labelStyle}>
+                    City
+                  </label>
 
                   <input
                     type="text"
@@ -330,12 +417,16 @@ function CheckoutModal({
                   />
 
                   {errors.city && (
-                    <p style={errorStyle}>{errors.city}</p>
+                    <p style={errorStyle}>
+                      {errors.city}
+                    </p>
                   )}
                 </div>
 
                 <div>
-                  <label style={labelStyle}>Pincode</label>
+                  <label style={labelStyle}>
+                    Pincode
+                  </label>
 
                   <input
                     type="text"
@@ -348,12 +439,15 @@ function CheckoutModal({
                   />
 
                   {errors.pincode && (
-                    <p style={errorStyle}>{errors.pincode}</p>
+                    <p style={errorStyle}>
+                      {errors.pincode}
+                    </p>
                   )}
                 </div>
               </div>
 
               {/* PAYMENT */}
+
               <div style={{ marginTop: "28px" }}>
                 <p
                   style={{
@@ -380,6 +474,7 @@ function CheckoutModal({
                 </h3>
 
                 {/* COD */}
+
                 <label
                   style={{
                     display: "flex",
@@ -428,6 +523,7 @@ function CheckoutModal({
                 </label>
 
                 {/* ONLINE */}
+
                 <label
                   style={{
                     display: "flex",
@@ -476,7 +572,8 @@ function CheckoutModal({
               </div>
             </div>
 
-            {/* RIGHT SIDE — ORDER SUMMARY */}
+            {/* RIGHT SIDE */}
+
             <div>
               <div
                 style={{
@@ -521,64 +618,81 @@ function CheckoutModal({
                     marginBottom: "18px",
                   }}
                 >
-                  {cartItems.map((item) => (
-                    <div
-                      key={item.id}
+                  {cartItems.length === 0 ? (
+                    <p
                       style={{
-                        display: "flex",
-                        gap: "10px",
-                        alignItems: "center",
-                        borderBottom: "1px solid #eee3ce",
-                        paddingBottom: "11px",
+                        color: "#806d5b",
+                        fontSize: "13px",
+                        textAlign: "center",
+                        padding: "20px 0",
                       }}
                     >
-                      <img
-                        src={item.image}
-                        alt={item.name}
+                      Your cart is empty.
+                    </p>
+                  ) : (
+                    cartItems.map((item) => (
+                      <div
+                        key={item.id}
                         style={{
-                          width: "52px",
-                          height: "52px",
-                          objectFit: "cover",
-                        }}
-                      />
-
-                      <div style={{ flex: 1 }}>
-                        <p
-                          style={{
-                            color: "#54202b",
-                            fontFamily: "Georgia, serif",
-                            fontSize: "14px",
-                            marginBottom: "3px",
-                          }}
-                        >
-                          {item.name}
-                        </p>
-
-                        <p
-                          style={{
-                            color: "#806d5b",
-                            fontSize: "11px",
-                          }}
-                        >
-                          Qty: {item.quantity}
-                        </p>
-                      </div>
-
-                      <strong
-                        style={{
-                          color: "#691b2b",
-                          fontSize: "13px",
+                          display: "flex",
+                          gap: "10px",
+                          alignItems: "center",
+                          borderBottom:
+                            "1px solid #eee3ce",
+                          paddingBottom: "11px",
                         }}
                       >
-                        ₹{item.price * item.quantity}
-                      </strong>
-                    </div>
-                  ))}
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          style={{
+                            width: "52px",
+                            height: "52px",
+                            objectFit: "cover",
+                          }}
+                        />
+
+                        <div style={{ flex: 1 }}>
+                          <p
+                            style={{
+                              color: "#54202b",
+                              fontFamily: "Georgia, serif",
+                              fontSize: "14px",
+                              marginBottom: "3px",
+                            }}
+                          >
+                            {item.name}
+                          </p>
+
+                          <p
+                            style={{
+                              color: "#806d5b",
+                              fontSize: "11px",
+                            }}
+                          >
+                            Qty: {item.quantity}
+                          </p>
+                        </div>
+
+                        <strong
+                          style={{
+                            color: "#691b2b",
+                            fontSize: "13px",
+                          }}
+                        >
+                          ₹
+                          {Number(item.price) *
+                            Number(item.quantity)}
+                        </strong>
+                      </div>
+                    ))
+                  )}
                 </div>
 
                 <div
                   style={{
-                    borderTop: "1px solid #d8c6a0",
+                    borderTop:
+                      "1px solid #d8c6a0",
                     paddingTop: "15px",
                   }}
                 >
@@ -623,7 +737,8 @@ function CheckoutModal({
 
                   <div
                     style={{
-                      borderTop: "1px solid #d8c6a0",
+                      borderTop:
+                        "1px solid #d8c6a0",
                       paddingTop: "14px",
                       display: "flex",
                       justifyContent: "space-between",
@@ -655,6 +770,7 @@ function CheckoutModal({
           </div>
 
           {/* BOTTOM BUTTON */}
+
           <div
             style={{
               padding: "0 25px 25px",
@@ -678,8 +794,11 @@ function CheckoutModal({
               Back
             </button>
 
+            {/* PLACE ORDER BUTTON */}
+
             <button
-              type="submit"
+              type="button"
+              onClick={handleSubmit}
               style={{
                 padding: "13px 28px",
                 background: "#691b2b",
@@ -687,6 +806,8 @@ function CheckoutModal({
                 color: "#fffaf0",
                 cursor: "pointer",
                 fontWeight: "600",
+                position: "relative",
+                zIndex: 3000,
               }}
             >
               {isLoggedIn

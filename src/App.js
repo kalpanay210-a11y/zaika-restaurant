@@ -24,14 +24,12 @@ import Footer from "./components/Footer.jsx";
 
 import "./App.css";
 
-
 function App() {
   const navigate = useNavigate();
 
   const [cartItems, setCartItems] = useState([]);
   const [showCart, setShowCart] = useState(false);
   const [showCheckout, setShowCheckout] = useState(false);
-  const [showOrderSuccess, setShowOrderSuccess] = useState(false);
 
   const [selectedItem, setSelectedItem] = useState(null);
   const [showAddPopup, setShowAddPopup] = useState(false);
@@ -50,7 +48,6 @@ function App() {
   });
 
   const [lastOrder, setLastOrder] = useState(null);
-
 
   /* =========================
      LOGIN STATUS
@@ -72,9 +69,8 @@ function App() {
     };
   }, []);
 
-
   /* =========================
-     CART - ADD ITEM
+     ADD TO CART
   ========================= */
 
   const handleAddToCart = (item) => {
@@ -107,9 +103,8 @@ function App() {
     setShowAddPopup(true);
   };
 
-
   /* =========================
-     INCREASE QUANTITY
+     INCREASE
   ========================= */
 
   const handleIncrease = (id) => {
@@ -125,9 +120,8 @@ function App() {
     );
   };
 
-
   /* =========================
-     DECREASE QUANTITY
+     DECREASE
   ========================= */
 
   const handleDecrease = (id) => {
@@ -145,9 +139,8 @@ function App() {
     );
   };
 
-
   /* =========================
-     REMOVE ITEM
+     REMOVE
   ========================= */
 
   const handleRemove = (id) => {
@@ -155,7 +148,6 @@ function App() {
       previousItems.filter((item) => item.id !== id)
     );
   };
-
 
   /* =========================
      OPEN CART
@@ -165,7 +157,6 @@ function App() {
     setShowCart(true);
   };
 
-
   /* =========================
      CHECKOUT
   ========================= */
@@ -173,17 +164,21 @@ function App() {
   const handleCheckout = () => {
     setShowCart(false);
 
-    if (!isLoggedIn) {
+    const savedUser = localStorage.getItem(
+      "zaikaLoggedInUser"
+    );
+
+    if (!savedUser) {
       navigate("/login");
       return;
     }
 
+    setIsLoggedIn(true);
     setShowCheckout(true);
   };
 
-
   /* =========================
-     LOGIN
+     LOGIN SUCCESS
   ========================= */
 
   const handleLoginSuccess = () => {
@@ -191,106 +186,311 @@ function App() {
     navigate("/");
   };
 
-
   /* =========================
-     REGISTER
+     REGISTER SUCCESS
   ========================= */
 
   const handleRegisterSuccess = () => {
     navigate("/login");
   };
 
-
   /* =========================
      PLACE ORDER
   ========================= */
 
-  const handlePlaceOrder = (orderDetails) => {
-    const newOrder = {
-      id:
-        "ZAIKA-" +
-        Date.now().toString().slice(-6),
+  const handlePlaceOrder = async (orderDetails) => {
+    console.log("=================================");
+    console.log("PLACE ORDER STARTED");
+    console.log("Order Details:", orderDetails);
+    console.log("=================================");
 
-      date: new Date().toLocaleDateString(),
+    try {
+      /* -------------------------
+         1. GET LOGGED-IN USER
+      ------------------------- */
 
-      status: "Confirmed",
+      const savedUser = localStorage.getItem(
+        "zaikaLoggedInUser"
+      );
 
-      ...orderDetails,
-    };
+      if (!savedUser) {
+        alert("Please login before placing your order.");
+        setShowCheckout(false);
+        navigate("/login");
+        return;
+      }
 
-    const updatedOrders = [
-      newOrder,
-      ...orders,
-    ];
+      const loggedInUser = JSON.parse(savedUser);
 
-    setOrders(updatedOrders);
+      console.log("Logged-in User:", loggedInUser);
 
-    localStorage.setItem(
-      "zaikaOrders",
-      JSON.stringify(updatedOrders)
-    );
+      const customerId = Number(loggedInUser.id);
 
-    setLastOrder(newOrder);
+      console.log("Customer ID:", customerId);
 
-    setCartItems([]);
+      if (!customerId || Number.isNaN(customerId)) {
+        alert(
+          "Invalid customer ID. Please login again."
+        );
+        return;
+      }
 
-    setShowCheckout(false);
+      /* -------------------------
+         2. CREATE SHIPPING ADDRESS
+      ------------------------- */
 
-    setShowOrderSuccess(true);
+      const shippingAddress = [
+        orderDetails.customer?.address,
+        orderDetails.customer?.city,
+        orderDetails.customer?.pincode,
+      ]
+        .filter(Boolean)
+        .join(", ");
 
-    navigate("/order-success");
+      /* -------------------------
+         3. CREATE ORDER DATA
+      ------------------------- */
+
+      const orderData = {
+        customer_id: customerId,
+        orderDate: new Date().toISOString(),
+        totalAmount: Number(orderDetails.grandTotal),
+        status: "Confirmed",
+        shippingAddress: shippingAddress,
+        createdAt: new Date().toISOString(),
+      };
+
+      console.log("ORDER DATA SENT TO BACKEND:");
+      console.log(orderData);
+
+      /* -------------------------
+         4. SEND ORDER TO SPRING
+      ------------------------- */
+
+      const orderResponse = await fetch(
+        "http://localhost:8080/restaurant-backend/api/order",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+          },
+          body: JSON.stringify(orderData),
+        }
+      );
+
+      console.log(
+        "Order API Status:",
+        orderResponse.status
+      );
+
+      console.log(
+        "Order API OK:",
+        orderResponse.ok
+      );
+
+      /* -------------------------
+         5. READ BACKEND RESPONSE
+      ------------------------- */
+
+      const orderResponseText =
+        await orderResponse.text();
+
+      console.log(
+        "Order API Response:",
+        orderResponseText
+      );
+
+      if (!orderResponse.ok) {
+        throw new Error(
+          `Order API failed. Status: ${orderResponse.status}. Response: ${orderResponseText}`
+        );
+      }
+
+      if (!orderResponseText.trim()) {
+        throw new Error(
+          "Backend did not return an Order ID."
+        );
+      }
+
+      const orderId = Number(
+        orderResponseText.trim()
+      );
+
+      console.log(
+        "GENERATED ORDER ID:",
+        orderId
+      );
+
+      if (!orderId || Number.isNaN(orderId)) {
+        throw new Error(
+          `Invalid Order ID received from backend: ${orderResponseText}`
+        );
+      }
+
+      /* -------------------------
+         6. SAVE ORDER ITEMS
+      ------------------------- */
+
+      for (const item of orderDetails.items) {
+        const itemData = {
+          orderId: orderId,
+          menuId: Number(item.id),
+          quantity: Number(item.quantity),
+          price: Number(item.price),
+          totalPrice:
+            Number(item.price) *
+            Number(item.quantity),
+        };
+
+        console.log(
+          "ORDER ITEM SENT TO BACKEND:",
+          itemData
+        );
+
+        const itemResponse = await fetch(
+          "http://localhost:8080/restaurant-backend/api/order-item",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json",
+            },
+            body: JSON.stringify(itemData),
+          }
+        );
+
+        console.log(
+          "Order Item API Status:",
+          itemResponse.status
+        );
+
+        const itemResponseText =
+          await itemResponse.text();
+
+        console.log(
+          "Order Item Response:",
+          itemResponseText
+        );
+
+        if (!itemResponse.ok) {
+          throw new Error(
+            `Order item "${item.name}" could not be saved.`
+          );
+        }
+      }
+
+      console.log(
+        "ALL ORDER ITEMS SAVED SUCCESSFULLY"
+      );
+
+      /* -------------------------
+         7. CREATE FRONTEND ORDER
+      ------------------------- */
+
+      const newOrder = {
+        id: "ZAIKA-" + orderId,
+        backendOrderId: orderId,
+        date: new Date().toLocaleDateString(),
+        status: "Confirmed",
+        ...orderDetails,
+      };
+
+      /* -------------------------
+         8. UPDATE ORDERS
+      ------------------------- */
+
+      const updatedOrders = [
+        newOrder,
+        ...orders,
+      ];
+
+      setOrders(updatedOrders);
+
+      localStorage.setItem(
+        "zaikaOrders",
+        JSON.stringify(updatedOrders)
+      );
+
+      setLastOrder(newOrder);
+
+      /* -------------------------
+         9. CLEAR CART
+      ------------------------- */
+
+      setCartItems([]);
+
+      /* -------------------------
+         10. CLOSE CHECKOUT
+      ------------------------- */
+
+      setShowCheckout(false);
+
+      /* -------------------------
+         11. GO SUCCESS PAGE
+      ------------------------- */
+
+      console.log(
+        "ORDER COMPLETED SUCCESSFULLY"
+      );
+
+      navigate("/order-success");
+
+    } catch (error) {
+      console.error(
+        "================================="
+      );
+
+      console.error(
+        "PLACE ORDER ERROR:",
+        error
+      );
+
+      console.error(
+        "================================="
+      );
+
+      alert(
+        "Order place nahi ho saka.\n\n" +
+        error.message
+      );
+    }
   };
-
 
   /* =========================
      CONTINUE SHOPPING
   ========================= */
 
   const handleContinueShopping = () => {
-    setShowOrderSuccess(false);
     navigate("/menu");
   };
-
 
   /* =========================
      CART COUNT
   ========================= */
 
   const cartCount = cartItems.reduce(
-    (total, item) => total + item.quantity,
+    (total, item) =>
+      total + item.quantity,
     0
   );
 
-
   return (
     <div className="app">
-
-      {/* =========================
-          NAVBAR
-      ========================= */}
 
       <Navbar
         cartCount={cartCount}
         onOpenCart={handleOpenCart}
       />
 
-
-      {/* =========================
-          MAIN ROUTES
-      ========================= */}
-
       <main>
-
         <Routes>
 
-          {/* HOME */}
           <Route
             path="/"
             element={<Home />}
           />
 
-
-          {/* MENU */}
           <Route
             path="/menu"
             element={
@@ -300,49 +500,36 @@ function App() {
             }
           />
 
-
-          {/* GALLERY */}
           <Route
             path="/gallery"
             element={<Gallery />}
           />
 
-
-          {/* CONTACT */}
           <Route
             path="/contact"
             element={<Contact />}
           />
 
-
-          {/* FEEDBACK / REVIEWS */}
           <Route
             path="/reviews"
             element={<Feedback />}
           />
-
 
           <Route
             path="/feedback"
             element={<Feedback />}
           />
 
-
-          {/* TABLE BOOKING */}
           <Route
             path="/booking"
             element={<Booking />}
           />
 
-
-          {/* PARTY BOOKING */}
           <Route
             path="/party-booking"
             element={<PartyBooking />}
           />
 
-
-          {/* LOGIN */}
           <Route
             path="/login"
             element={
@@ -355,8 +542,6 @@ function App() {
             }
           />
 
-
-          {/* REGISTER */}
           <Route
             path="/register"
             element={
@@ -371,15 +556,11 @@ function App() {
             }
           />
 
-
-          {/* PROFILE */}
           <Route
             path="/profile"
             element={<Profile />}
           />
 
-
-          {/* MY ORDERS */}
           <Route
             path="/orders"
             element={
@@ -389,8 +570,6 @@ function App() {
             }
           />
 
-
-          {/* ORDER SUCCESS */}
           <Route
             path="/order-success"
             element={
@@ -404,25 +583,18 @@ function App() {
           />
 
         </Routes>
-
       </main>
-
-
-      {/* =========================
-          FOOTER
-      ========================= */}
 
       <Footer />
 
-
-      {/* =========================
-          CART MODAL
-      ========================= */}
+      {/* CART */}
 
       {showCart && (
         <CartModal
           cartItems={cartItems}
-          onClose={() => setShowCart(false)}
+          onClose={() =>
+            setShowCart(false)
+          }
           onIncrease={handleIncrease}
           onDecrease={handleDecrease}
           onRemove={handleRemove}
@@ -430,15 +602,14 @@ function App() {
         />
       )}
 
-
-      {/* =========================
-          CHECKOUT MODAL
-      ========================= */}
+      {/* CHECKOUT */}
 
       {showCheckout && (
         <CheckoutModal
           cartItems={cartItems}
-          onClose={() => setShowCheckout(false)}
+          onClose={() =>
+            setShowCheckout(false)
+          }
           onPlaceOrder={handlePlaceOrder}
           isLoggedIn={isLoggedIn}
           onLogin={() => {
@@ -448,35 +619,32 @@ function App() {
         />
       )}
 
-
-      {/* =========================
-          ADD TO CART POPUP
-      ========================= */}
+      {/* ADD TO CART POPUP */}
 
       {showAddPopup && selectedItem && (
         <AddToCartPopup
           item={selectedItem}
-          onClose={() => setShowAddPopup(false)}
+
+          onClose={() => {
+            setShowAddPopup(false);
+          }}
+
           onViewCart={() => {
             setShowAddPopup(false);
             setShowCart(true);
           }}
-          onContinueShopping={() =>
-            setShowAddPopup(false)
-          }
+
+          onContinueShopping={() => {
+            setShowAddPopup(false);
+            navigate("/menu");
+          }}
         />
       )}
-
-
-      {/* =========================
-          COOKIE CONSENT
-      ========================= */}
 
       <CookieConsent />
 
     </div>
   );
 }
-
 
 export default App;

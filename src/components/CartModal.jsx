@@ -1,4 +1,5 @@
 import React from "react";
+import { useNavigate } from "react-router-dom";
 
 function CartModal({
   cartItems = [],
@@ -8,14 +9,23 @@ function CartModal({
   onRemove = () => {},
   onCheckout = () => {},
 }) {
+  const navigate = useNavigate();
+
   const subtotal = cartItems.reduce(
-    (total, item) => total + item.price * item.quantity,
+    (total, item) =>
+      total +
+      Number(item.price || 0) * Number(item.quantity || 0),
     0
   );
 
   const deliveryCharge = subtotal > 0 ? 40 : 0;
   const tax = Math.round(subtotal * 0.05);
   const grandTotal = subtotal + deliveryCharge + tax;
+
+  const handleExploreMenu = () => {
+    onClose();
+    navigate("/menu");
+  };
 
   return (
     <div
@@ -68,6 +78,7 @@ function CartModal({
                 fontFamily: "Georgia, serif",
                 fontSize: "27px",
                 fontWeight: "500",
+                margin: 0,
               }}
             >
               Your Cart
@@ -75,6 +86,7 @@ function CartModal({
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             aria-label="Close cart"
             style={{
@@ -152,7 +164,8 @@ function CartModal({
               </p>
 
               <button
-                onClick={onClose}
+                type="button"
+                onClick={handleExploreMenu}
                 style={{
                   marginTop: "22px",
                   padding: "12px 24px",
@@ -187,7 +200,6 @@ function CartModal({
                       gap: "12px",
                     }}
                   >
-                    {/* IMAGE */}
                     <img
                       src={item.image}
                       alt={item.name}
@@ -199,7 +211,6 @@ function CartModal({
                       }}
                     />
 
-                    {/* DETAILS */}
                     <div
                       style={{
                         flex: 1,
@@ -218,13 +229,14 @@ function CartModal({
                             fontFamily: "Georgia, serif",
                             color: "#54202b",
                             fontSize: "17px",
-                            marginBottom: "5px",
+                            margin: 0,
                           }}
                         >
                           {item.name}
                         </h4>
 
                         <button
+                          type="button"
                           onClick={() => onRemove(item.id)}
                           style={{
                             border: "none",
@@ -232,10 +244,8 @@ function CartModal({
                             color: "#8a2638",
                             cursor: "pointer",
                             fontSize: "18px",
-                            padding: "0",
-                            height: "22px",
+                            padding: 0,
                           }}
-                          aria-label={`Remove ${item.name}`}
                         >
                           ×
                         </button>
@@ -258,7 +268,6 @@ function CartModal({
                           alignItems: "center",
                         }}
                       >
-                        {/* QUANTITY */}
                         <div
                           style={{
                             display: "flex",
@@ -267,6 +276,7 @@ function CartModal({
                           }}
                         >
                           <button
+                            type="button"
                             onClick={() => onDecrease(item.id)}
                             style={{
                               width: "30px",
@@ -293,6 +303,7 @@ function CartModal({
                           </span>
 
                           <button
+                            type="button"
                             onClick={() => onIncrease(item.id)}
                             style={{
                               width: "30px",
@@ -308,7 +319,6 @@ function CartModal({
                           </button>
                         </div>
 
-                        {/* ITEM TOTAL */}
                         <strong
                           style={{
                             color: "#691b2b",
@@ -316,7 +326,9 @@ function CartModal({
                             fontSize: "16px",
                           }}
                         >
-                          ₹{item.price * item.quantity}
+                          ₹
+                          {Number(item.price) *
+                            Number(item.quantity)}
                         </strong>
                       </div>
                     </div>
@@ -427,6 +439,7 @@ function CartModal({
             }}
           >
             <button
+              type="button"
               onClick={onCheckout}
               style={{
                 width: "100%",
@@ -437,7 +450,6 @@ function CartModal({
                 cursor: "pointer",
                 fontSize: "15px",
                 fontWeight: "600",
-                letterSpacing: "0.3px",
               }}
             >
               Proceed to Checkout →
